@@ -50,6 +50,13 @@ def test_cancelar_pelo_endpoint(cliente):
     assert cliente.get("/status").json()["credito"] == 5.0
 
 
+@pytest.mark.parametrize("corpo", [{}, {"valor": "dez"}, {"produtoId": 1}])
+def test_corpo_invalido_retorna_400(cliente, corpo):
+    resposta = cliente.post("/credito", json=corpo)
+    assert resposta.status_code == 400
+    assert resposta.json()["erro"] == "DADOS_INVALIDOS"
+
+
 def test_operador_sem_token_ou_com_token_falso(cliente):
     assert cliente.get("/operador/estoque").status_code == 401
     falso = {"Authorization": "Bearer abc"}

@@ -8,6 +8,7 @@ import secrets
 from datetime import date
 
 from fastapi import Depends, FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
@@ -60,6 +61,14 @@ class ManutencaoIn(BaseModel):
 async def tratar_erro_maquina(request, erro):
     return JSONResponse(status_code=erro.status_http,
                         content={"erro": erro.codigo, "mensagem": erro.mensagem})
+
+
+@app.exception_handler(RequestValidationError)
+async def tratar_dados_invalidos(request, erro):
+    # o FastAPI responde 422 por padrão, mas o enunciado pede 400
+    return JSONResponse(status_code=400, content={
+        "erro": "DADOS_INVALIDOS",
+        "mensagem": "Campos ausentes ou com tipo errado na requisição."})
 
 
 def exigir_operador(credenciais: HTTPAuthorizationCredentials = Depends(bearer)):

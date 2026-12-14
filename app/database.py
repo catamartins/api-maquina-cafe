@@ -124,10 +124,11 @@ class Repositorio:
         self.con.commit()
 
     def vendas_por_bebida(self, inicio, fim):
-        """Quantidade e faturamento por bebida no período."""
+        """Quantidade e faturamento por bebida no período. Não conta cancelados (RN12)."""
         linhas = self.con.execute(
             "SELECT produto, COUNT(*) AS quantidade, SUM(preco) AS faturamento "
-            "FROM pedidos WHERE date(criado_em) BETWEEN ? AND ? "
+            "FROM pedidos WHERE status != 'CANCELADO' "
+            "AND date(criado_em) BETWEEN ? AND ? "
             "GROUP BY produto_id ORDER BY produto_id",
             (inicio, fim))
         return [dict(linha) for linha in linhas]

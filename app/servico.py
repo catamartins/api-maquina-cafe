@@ -59,7 +59,7 @@ class Maquina:
         return self.repo.ler_maquina()
 
     def _estado_apos_preparo(self, preparos):
-        """Estado depois de um preparo (RN07)."""
+        """Estado depois de um preparo ou de sair da manutenção (RN07 e RN08)."""
         return "AGUARDANDO_LIMPEZA" if preparos >= LIMITE_PREPAROS else "PRONTA"
 
     def _exigir_manutencao(self, maquina):
@@ -128,7 +128,7 @@ class Maquina:
             raise ErroMaquina(400, "VALOR_INVALIDO",
                               "Aceitos: 0,50, 1, 2, 5, 10 e 20 reais.")
         novo_credito = m["credito"] + centavos
-        if novo_credito >= CREDITO_MAXIMO:
+        if novo_credito > CREDITO_MAXIMO:
             raise ErroMaquina(400, "CREDITO_EXCEDIDO",
                               "O crédito acumulado não pode passar de R$ 50,00.")
         self.repo.salvar_maquina(m["estado"], novo_credito, m["preparos"])
@@ -227,7 +227,7 @@ class Maquina:
             novo_estado = "MANUTENCAO"
         else:
             self._exigir_manutencao(m)
-            novo_estado = "PRONTA"
+            novo_estado = self._estado_apos_preparo(m["preparos"])
         self.repo.salvar_maquina(novo_estado, m["credito"], m["preparos"])
         return {"estado": novo_estado}
 
@@ -250,7 +250,7 @@ class Maquina:
             raise ErroMaquina(400, "QUANTIDADE_INVALIDA",
                               "A quantidade deve ser maior que zero.")
         r = estoque[item]
-        if r["atual"] + quantidade >= r["capacidade"]:
+        if r["atual"] + quantidade > r["capacidade"]:
             espaco = r["capacidade"] - r["atual"]
             raise ErroMaquina(422, "CAPACIDADE_EXCEDIDA",
                               f"Cabem no máximo mais {espaco} em '{item}'.")

@@ -35,6 +35,14 @@ def test_credito_recusa_valores_invalidos(maquina, valor):
     assert codigo_do_erro(maquina.inserir_credito, valor) == (400, "VALOR_INVALIDO")
 
 
+def test_credito_limite_exato_de_50_reais(maquina):
+    maquina.inserir_credito(20)
+    maquina.inserir_credito(20)
+    maquina.inserir_credito(10)
+    assert maquina.status()["credito"] == 50.0
+    assert codigo_do_erro(maquina.inserir_credito, 0.5) == (400, "CREDITO_EXCEDIDO")
+
+
 # ---------- RN02, RN03, RN04 - pedido ----------
 def test_pedido_desconta_credito_e_estoque(maquina):
     maquina.inserir_credito(10)
@@ -131,6 +139,13 @@ def test_aguardando_limpeza_no_30o_preparo(maquina, relogio):
     assert maquina.alterar_manutencao(False) == {"estado": "PRONTA"}
 
 
+def test_sair_sem_limpar_volta_a_aguardar_limpeza(maquina, relogio):
+    for _ in range(30):
+        fazer_pedido_concluido(maquina, relogio)
+    maquina.alterar_manutencao(True)
+    assert maquina.alterar_manutencao(False) == {"estado": "AGUARDANDO_LIMPEZA"}
+
+
 def test_nao_entra_em_manutencao_preparando(maquina):
     maquina.inserir_credito(10)
     maquina.criar_pedido(1, 0)
@@ -148,6 +163,13 @@ def test_credito_bloqueado_em_manutencao(maquina):
 
 
 # ---------- RN09 - reabastecimento ----------
+def test_reabastecer_ate_a_capacidade_exata(maquina):
+    maquina.inserir_credito(10)
+    maquina.criar_pedido(1, 0)
+    maquina.cancelar_pedido(1)
+    maquina.alterar_manutencao(True)
+    assert maquina.reabastecer("copos", 1)["atual"] == 50
+    assert codigo_do_erro(maquina.reabastecer, "copos", 1) == (422, "CAPACIDADE_EXCEDIDA")
 
 
 def test_reabastecer_validacoes(maquina):
@@ -166,6 +188,16 @@ def test_alterar_preco(maquina):
 
 
 # ---------- RN12 - relatório ----------
+def test_relatorio_ignora_cancelados(maquina, relogio):
+    fazer_pedido_concluido(maquina, relogio, 4)
+    fazer_pedido_concluido(maquina, relogio, 4)
+    maquina.inserir_credito(5)
+    maquina.criar_pedido(1, 0)
+    maquina.cancelar_pedido(3)
+    rel = maquina.relatorio(date(2026, 3, 10), date(2026, 3, 10))
+    assert rel["quantidadeTotal"] == 2
+    assert rel["faturamentoTotal"] == 13.0
+    assert rel["porBebida"] == [{"produto": "Cappuccino", "quantidade": 2, "faturamento": 13.0}]
 
 
 def test_relatorio_fora_do_periodo_e_periodo_invalido(maquina, relogio):
